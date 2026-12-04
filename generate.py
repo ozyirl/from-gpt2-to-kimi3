@@ -1,11 +1,11 @@
 """Prompt the trained models from the command line.
 
-    python3 generate.py                          # interactive, both models
+    python3 generate.py                          # interactive, every trained model
     python3 generate.py --prompt "ROMEO:"        # one prompt, then exit
-    python3 generate.py --model linear           # only one model
+    python3 generate.py --model linear,delta     # only some models
 
-Train first with 01_gpt2/train.py and 02_linear_attention/train.py.
-Generation reuses the KV cache (GPT-2) or the fixed state (linear attention).
+Train first with each chapter's train.py; untrained models are skipped.
+Generation reuses the KV cache (GPT-2) or the fixed-size state (the others).
 """
 
 import argparse
@@ -17,8 +17,10 @@ import torch
 from torch.nn import functional as F
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "02_linear_attention"))
-sys.path.insert(0, str(ROOT / "01_gpt2"))
+for chapter in ("04_chunked_deltanet", "03_deltanet", "02_linear_attention", "01_gpt2"):
+    sys.path.insert(0, str(ROOT / chapter))
+from chunked_deltanet import ChunkedDeltaGPT  # noqa: E402
+from deltanet import DeltaGPT  # noqa: E402
 from linear_attention import LinearGPT  # noqa: E402
 from model import GPT, GPTConfig  # noqa: E402
 from tokenizer import CharTokenizer  # noqa: E402
@@ -26,20 +28,33 @@ from tokenizer import CharTokenizer  # noqa: E402
 MODELS = {
     "gpt2": (GPT, ROOT / "01_gpt2" / "out"),
     "linear": (LinearGPT, ROOT / "02_linear_attention" / "out"),
+    "delta": (DeltaGPT, ROOT / "03_deltanet" / "out"),
+    "chunked": (ChunkedDeltaGPT, ROOT / "04_chunked_deltanet" / "out"),
 }
-HELP = """Commands:
-  /model gpt2|linear|both   choose which model answers
+HELP = f"""Commands:
+  /model all | NAME[,NAME]  choose which models answer ({', '.join(MODELS)})
   /len N                    characters to generate
   /temp X                   randomness (0.1 = safe, 1.5 = wild)
   /help, /quit
 Type \\n in a prompt for a line break. Prompts may use only characters seen in training."""
 
 
+def parse_names(text):
+    names = list(MODELS) if text == "all" else [n.strip() for n in text.split(",")]
+    unknown = [n for n in names if n not in MODELS]
+    if unknown or not names:
+        raise ValueError(f"Unknown model {unknown}. Choose all, or from: {', '.join(MODELS)}")
+    return names
+
+
 def load(name, device):
+    """Return (model, tokenizer, val_loss), or None if that chapter is untrained."""
     model_class, out = MODELS[name]
     path = out / "ckpt.pt"
     if not path.exists():
-        sys.exit(f"Missing {path}. Train it first: python3 {out.parent.name}/train.py")
+        print(f"Skipping {name}: no {path.relative_to(ROOT)}. "
+              f"Train it with: python3 {out.parent.name}/train.py")
+        return None
     checkpoint = torch.load(path, map_location=device)
     model = model_class(GPTConfig(**checkpoint["config"])).to(device).eval()
     model.load_state_dict(checkpoint["model"])
@@ -102,7 +117,8 @@ def respond(models, prompt, args, device):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--model", choices=["gpt2", "linear", "both"], default="both")
+    parser.add_argument("--model", default="all",
+                        help=f"all, or a comma list of: {', '.join(MODELS)}")
     parser.add_argument("--prompt", help="generate once and exit instead of prompting")
     parser.add_argument("--length", type=int, default=300)
     parser.add_argument("--temperature", type=float, default=0.8)
@@ -113,17 +129,25 @@ def main():
     if args.length < 1 or args.temperature <= 0 or args.top_k < 1:
         parser.error("--length and --top-k must be positive; --temperature > 0.")
 
-    names = list(MODELS) if args.model == "both" else [args.model]
-    loaded = {name: load(name, args.device) for name in names}
-    for name, (model, _, val_loss) in loaded.items():
-        print(f"Loaded {name}: {model.num_parameters():,} parameters, val loss {val_loss:.3f}")
+    try:
+        names = parse_names(args.model)
+    except ValueError as error:
+        parser.error(str(error))
+    loaded = {}
+    for name in names:
+        if (result := load(name, args.device)) is not None:
+            loaded[name] = result
+            model, _, val_loss = result
+            print(f"Loaded {name}: {model.num_parameters():,} parameters, val loss {val_loss:.3f}")
+    if not loaded:
+        sys.exit("No trained models found.")
 
     if args.prompt is not None:
         respond(loaded, args.prompt.replace("\\n", "\n"), args, args.device)
         return
 
     print(HELP)
-    active = names
+    active = list(loaded)
     while True:
         try:
             line = input("\nprompt> ")
@@ -137,13 +161,12 @@ def main():
             if command == "/help":
                 print(HELP)
             elif command == "/model":
-                choice = list(MODELS) if value == "both" else [value]
-                missing = [n for n in choice if n not in MODELS]
-                if missing:
-                    raise ValueError("Choose gpt2, linear, or both.")
-                for name in choice:
-                    loaded.setdefault(name, load(name, args.device))
-                active = choice
+                for name in parse_names(value):
+                    if name not in loaded and (result := load(name, args.device)) is not None:
+                        loaded[name] = result
+                chosen = [n for n in parse_names(value) if n in loaded]
+                if chosen:
+                    active = chosen
                 print(f"Using: {', '.join(active)}")
             elif command == "/len":
                 args.length = max(1, int(value))
