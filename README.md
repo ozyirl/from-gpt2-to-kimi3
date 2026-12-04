@@ -3,9 +3,10 @@
 A hands-on repository for understanding the attention mechanisms discussed in
 [Ali's Baseten article, *22,580: GPT-2 to Kimi K3, explained*](https://www.baseten.co/blog/22580-gpt-2-to-kimi-k3-explained/).
 
-Start with [01_gpt2](01_gpt2/README.md): a decoder-only Transformer with explicit
-causal attention, a tensor-by-tensor walkthrough, and a KV-cache comparison.
-Only the GPT-2 baseline is implemented so far.
+| Chapter | What changes |
+| --- | --- |
+| [01_gpt2](01_gpt2/README.md) | Decoder-only Transformer with explicit causal softmax attention and a KV cache |
+| [02_linear_attention](02_linear_attention/README.md) | Same model; attention keeps a fixed-size state instead of a growing cache |
 
 From this directory:
 
