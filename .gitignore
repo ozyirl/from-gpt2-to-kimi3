@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 01_gpt2/data/
 01_gpt2/out/
+02_linear_attention/out/
