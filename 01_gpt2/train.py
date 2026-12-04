@@ -93,10 +93,11 @@ def learning_rate(step, args):
     return args.lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * progress)))
 
 
-def main():
+def main(model_class=GPT, default_out=HERE / "out"):
+    """model_class lets later chapters train a GPT variant with this same loop."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=HERE / "data" / "tinyshakespeare.txt")
-    parser.add_argument("--out", type=Path, default=HERE / "out")
+    parser.add_argument("--out", type=Path, default=default_out)
     parser.add_argument("--steps", type=int, default=2000)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--block-size", type=int, default=128)
@@ -133,7 +134,7 @@ def main():
     config = GPTConfig(block_size=args.block_size, vocab_size=tokenizer.vocab_size,
                        n_layer=args.n_layer, n_head=args.n_head, n_embd=args.n_embd,
                        dropout=args.dropout)
-    model = GPT(config).to(device)
+    model = model_class(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
     print(f"Model: {model.num_parameters():,} parameters on {device}")
     print(f"Untrained loss should be near ln({tokenizer.vocab_size}) = "
