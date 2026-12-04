@@ -93,7 +93,7 @@ def learning_rate(step, args):
     return args.lr * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * progress)))
 
 
-def main(model_class=GPT, default_out=HERE / "out"):
+def main(model_class=GPT, default_out=HERE / "out", default_device="auto"):
     """model_class lets later chapters train a GPT variant with this same loop."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=HERE / "data" / "tinyshakespeare.txt")
@@ -113,7 +113,7 @@ def main(model_class=GPT, default_out=HERE / "out"):
     parser.add_argument("--sample-length", type=int, default=200)
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--top-k", type=int, default=20)
-    parser.add_argument("--device", default="auto", help="auto, cpu, mps, or cuda")
+    parser.add_argument("--device", default=default_device, help="auto, cpu, mps, or cuda")
     parser.add_argument("--seed", type=int, default=1337)
     args = parser.parse_args()
     if args.steps < 1 or args.eval_interval < 1 or args.temperature <= 0:
