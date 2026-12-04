@@ -20,3 +20,17 @@ python -m unittest discover -s 01_gpt2 -v
 
 The demo runs locally on CPU, with random weights and a tiny word vocabulary.
 It requires no dataset, model download, API key, or GPU.
+
+## Prompt the trained models
+
+Train each chapter's model on Tiny Shakespeare (under a minute each on Apple
+Silicon), then prompt both from one command line:
+
+```sh
+python 01_gpt2/train.py
+python 02_linear_attention/train.py
+python generate.py                     # interactive; /help lists commands
+python generate.py --prompt "ROMEO:"   # one prompt, then exit
+```
+
+Both models receive the same random seed, so their outputs can be compared.
