@@ -5,3 +5,5 @@ __pycache__/
 01_gpt2/data/
 01_gpt2/out/
 02_linear_attention/out/
+03_deltanet/out/
+04_chunked_deltanet/out/
