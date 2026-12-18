@@ -9,6 +9,7 @@ A hands-on repository for understanding the attention mechanisms discussed in
 | [02_linear_attention](02_linear_attention/README.md) | Same model; attention keeps a fixed-size state instead of a growing cache |
 | [03_deltanet](03_deltanet/README.md) | The state is overwritten with the delta rule instead of only added to |
 | [04_chunked_deltanet](04_chunked_deltanet/README.md) | Chapter 3's exact computation, a chunk at a time instead of a token at a time |
+| [05_gated_deltanet](05_gated_deltanet/README.md) | A learned forget gate alpha fades the whole state; computed chunk by chunk |
 
 From this directory:
 
@@ -27,13 +28,14 @@ It requires no dataset, model download, API key, or GPU.
 
 Train each chapter's model on Tiny Shakespeare, then prompt them all from one
 command line. Chapters 1 and 2 train in under a minute on Apple Silicon;
-chapters 3 and 4 take several minutes.
+chapters 3 to 5 take several minutes.
 
 ```sh
 python 01_gpt2/train.py
 python 02_linear_attention/train.py
 python 03_deltanet/train.py
 python 04_chunked_deltanet/train.py
+python 05_gated_deltanet/train.py
 python generate.py                          # interactive; /help lists commands
 python generate.py --prompt "ROMEO:"        # one prompt, then exit
 python generate.py --model linear,delta     # only some models
