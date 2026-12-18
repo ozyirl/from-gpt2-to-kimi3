@@ -17,10 +17,11 @@ import torch
 from torch.nn import functional as F
 
 ROOT = Path(__file__).resolve().parent
-for chapter in ("04_chunked_deltanet", "03_deltanet", "02_linear_attention", "01_gpt2"):
+for chapter in ("05_gated_deltanet", "04_chunked_deltanet", "03_deltanet", "02_linear_attention", "01_gpt2"):
     sys.path.insert(0, str(ROOT / chapter))
 from chunked_deltanet import ChunkedDeltaGPT  # noqa: E402
 from deltanet import DeltaGPT  # noqa: E402
+from gated_deltanet import GatedDeltaGPT  # noqa: E402
 from linear_attention import LinearGPT  # noqa: E402
 from model import GPT, GPTConfig  # noqa: E402
 from tokenizer import CharTokenizer  # noqa: E402
@@ -30,6 +31,7 @@ MODELS = {
     "linear": (LinearGPT, ROOT / "02_linear_attention" / "out"),
     "delta": (DeltaGPT, ROOT / "03_deltanet" / "out"),
     "chunked": (ChunkedDeltaGPT, ROOT / "04_chunked_deltanet" / "out"),
+    "gated": (GatedDeltaGPT, ROOT / "05_gated_deltanet" / "out"),
 }
 HELP = f"""Commands:
   /model all | NAME[,NAME]  choose which models answer ({', '.join(MODELS)})
