@@ -7,3 +7,4 @@ __pycache__/
 02_linear_attention/out/
 03_deltanet/out/
 04_chunked_deltanet/out/
+05_gated_deltanet/out/
